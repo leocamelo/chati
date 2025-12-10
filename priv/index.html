@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Chati</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+      .bg-pattern {
+        background-image: linear-gradient(135deg, #f43098 25%, transparent 25%), linear-gradient(225deg, #f43098 25%, transparent 25%), linear-gradient(45deg, #f43098 25%, transparent 25%), linear-gradient(315deg, #f43098 25%, #e5e5f7 25%);
+        background-position: 16px 0, 16px 0, 0 0, 0 0;
+        background-size: 32px 32px;
+      }
+    </style>
+    <script>
+      document.addEventListener("alpine:init", () => {
+        Alpine.data("chat", () => ({
+          source: new EventSource("/sse"),
+          identified: false,
+          author: "",
+          content: "",
+          messages: [],
+          init() {
+            this.source.onmessage = (event) => {
+              this.messages.push(JSON.parse(event.data));
+            };
+          },
+          post() {
+            if (!this.author || !this.content) return;
+            if (!this.identified) this.identified = true;
+
+            const body = JSON.stringify({
+              id: crypto.randomUUID(),
+              author: this.author,
+              content: this.content,
+            });
+
+            fetch("/messages", { method: "POST", body }).then(() => {
+              this.content = "";
+            });
+          },
+          avatar(author) {
+            const seed = encodeURIComponent(author);
+            return `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${seed}`;
+          },
+        }));
+      });
+    </script>
+  </head>
+  <body>
+    <div class="absolute top-0 right-0 bottom-0 left-0 -z-1 opacity-10 bg-secondary bg-repeat bg-pattern"></div>
+    <div class="container mx-auto px-4 py-8 w-full h-screen max-w-xl flex flex-col" x-data="chat">
+      <h1 class="flex-none text-center text-xl font-bold mb-4 text-secondary">
+        chati o chat chatinho
+      </h1>
+      <div class="flex-1 bg-base-200 rounded-sm px-6 py-4 overflow-auto">
+        <template x-if="!messages.length">
+          <div class="text-center opacity-70 pt-36">
+            <h2 class="text-6xl mb-4">Boo!</h2>
+            <p class="mb-8">Envie uma mensagem e deixe esse lugar menos assombrado</p>
+            <div class="mx-auto inline-block">
+              <svg class="animate-bounce size-24" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>
+            </div>
+          </div>
+        </template>
+        <template x-for="message in messages" :key="message.id">
+          <div class="chat chat-start">
+            <div class="chat-image avatar">
+              <div class="w-10 rounded-full">
+                <img :src="avatar(message.author)">
+              </div>
+            </div>
+            <div class="chat-header" x-text="message.author"></div>
+            <div class="chat-bubble" x-text="message.content"></div>
+          </div>
+        </template>
+      </div>
+      <form class="flex-none fieldset" @submit.prevent="post">
+        <legend class="fieldset-legend">
+          Mensagem:
+        </legend>
+        <label class="input w-full">
+          <svg class="size-6 opacity-50" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+          <input type="text" placeholder="Seu nick" x-model="author" :disabled="identified">
+        </label>
+        <label class="input w-full">
+          <svg class="size-6 opacity-50" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/><path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/></svg>
+          <input type="text" placeholder="Seu papo" x-model="content">
+        </label>
+        <button type="submit" class="btn btn-secondary">
+          Enviar
+        </button>
+      </form>
+    </div>
+  </body>
+</html>
