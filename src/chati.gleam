@@ -30,7 +30,7 @@ pub fn main() -> Nil {
             response.new(200),
             init: fn(client) {
               actor.send(chat.data, pubsub.Subscribe(client))
-              Ok(actor.initialised(client))
+              client
             },
             loop: fn(client, message, conn) {
               let event = message |> string_tree.from_string |> mist.event
