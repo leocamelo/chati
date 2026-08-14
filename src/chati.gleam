@@ -48,9 +48,9 @@ pub fn main() -> Nil {
 
         http.Post, "/messages" -> {
           let assert Ok(req) = mist.read_body(req, 1024)
-          let assert Ok(message) = bit_array.to_string(req.body)
+          let assert Ok(content) = bit_array.to_string(req.body)
 
-          actor.send(chat.data, pubsub.Publish(message))
+          actor.send(chat.data, pubsub.Publish(content))
 
           response.new(201)
           |> response.set_body(mist.Bytes(bytes_tree.new()))

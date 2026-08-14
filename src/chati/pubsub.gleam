@@ -6,7 +6,7 @@ import gleam/set.{type Set}
 pub type Message {
   Subscribe(client: Subject(String))
   Unsubscribe(client: Subject(String))
-  Publish(message: String)
+  Publish(content: String)
 }
 
 pub fn start() {
@@ -25,9 +25,9 @@ fn handle_message(clients: Set(Subject(String)), message: Message) {
       io.println("Client disconnected")
       actor.continue(set.delete(clients, client))
     }
-    Publish(message) -> {
-      io.println("Message " <> message)
-      set.each(clients, actor.send(_, message))
+    Publish(content) -> {
+      io.println("Message " <> content)
+      set.each(clients, actor.send(_, content))
       actor.continue(clients)
     }
   }
